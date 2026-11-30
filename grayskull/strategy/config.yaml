@@ -43,6 +43,10 @@ boruta:
   conda_forge: boruta_py
   import_name: boruta
 
+brotli:
+  conda_forge: brotli-python
+  import_name: brotli
+
 build:
   conda_forge: python-build
   import_name: build
