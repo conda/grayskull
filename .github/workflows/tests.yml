@@ -45,10 +45,10 @@ jobs:
         else
           echo "Skipping conda-recipe-manager installation"
         fi
-    - name: Conda info
+    - name: Environment info
       run: |
-        conda info --all
-        conda list
+        micromamba info
+        micromamba list
 
     - name: Running doctests
       run: |
