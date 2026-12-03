@@ -28,8 +28,8 @@ jobs:
       OS: ${{ matrix.os }}
       PYTHON: ${{ matrix.py_ver }}
     steps:
-    - uses: actions/checkout@v6
-    - uses: mamba-org/setup-micromamba@v2
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+    - uses: mamba-org/setup-micromamba@add3a49764cedee8ee24e82dfde87f5bc2914462 # v2.0.7
       with:
         micromamba-version: "2.5.0-1"
         environment-file: environment.yaml
@@ -94,7 +94,7 @@ jobs:
                 --junit-xml=Linux-py${{ matrix.py_ver }}-parallel.xml \
                 --junit-prefix=Linux-py${{ matrix.py_ver }}-parallel
     - name: Upload coverage to Codecov
-      uses: codecov/codecov-action@v5
+      uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
       with:
         files: ./coverage-serial.xml,./coverage-parallel.xml
         directory: .
