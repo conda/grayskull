@@ -16,7 +16,7 @@ updates:
         - conda/actions
         - conda/actions/*
   - package-ecosystem: pre-commit
-    directories: ["/"]
+    directory: /
     schedule:
       interval: monthly
     groups:
