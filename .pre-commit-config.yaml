@@ -1,7 +1,7 @@
 exclude: docs
 repos:
 -   repo: https://github.com/adamchainz/blacken-docs
-    rev: a4325452c78e8296e792485f8d447ead5d9f8f09  # frozen: 1.21.0
+    rev: 747ea8f09d32450954f378aa0ab083216822c379  # frozen: 1.21.0
     hooks:
     -   id: blacken-docs
 -   repo: https://github.com/pre-commit/pre-commit-hooks
