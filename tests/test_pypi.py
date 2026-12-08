@@ -994,7 +994,7 @@ def test_update_requirements_with_pin():
     assert req == {
         "build": ["<{ compiler('c') }}"],
         "host": ["python", "numpy"],
-        "run": ["python", "<{ pin_compatible('numpy') }}"],
+        "run": ["python", "numpy"],
     }
 
 
@@ -1186,7 +1186,7 @@ def test_ciso_recipe():
         ]
     )
     assert sorted(recipe["requirements"]["run"]) == sorted(
-        ["<{ pin_compatible('numpy') }}", "oldest-supported-numpy", "python >=3.9"]
+        ["oldest-supported-numpy", "numpy", "python >=3.9"]
     )
     assert recipe["test"]["commands"] == ["pip check"]
     assert recipe["test"]["requires"] == ["pip", "python"]
@@ -1205,7 +1205,7 @@ def test_pymc_recipe_fortran():
     }
     assert set(recipe["requirements"]["host"]) == {"numpy", "python", "pip"}
     assert set(recipe["requirements"]["run"]) == {
-        "<{ pin_compatible('numpy') }}",
+        "numpy",
         "python",
     }
     assert not recipe["build"]["noarch"]
