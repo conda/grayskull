@@ -1,7 +1,7 @@
 exclude: docs
 repos:
 -   repo: https://github.com/adamchainz/blacken-docs
-    rev: a4325452c78e8296e792485f8d447ead5d9f8f09  # frozen: 1.21.0
+    rev: 747ea8f09d32450954f378aa0ab083216822c379  # frozen: 1.21.0
     hooks:
     -   id: blacken-docs
 -   repo: https://github.com/pre-commit/pre-commit-hooks
@@ -21,7 +21,7 @@ repos:
     -   id: debug-statements
         language_version: python3
 -   repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10  # frozen: v0.17.6
+    rev: 38633d9dcfcefeec97cfd6ca7d3466f08dd696d4  # frozen: v0.17.7
     hooks:
       # Run the linter
       - id: ruff
