@@ -5,6 +5,7 @@ import pytest
 import requests
 from pytest import fixture
 
+from grayskull.license.data import get_all_licenses
 from grayskull.license.discovery import (
     _get_all_license_choice,
     _get_all_names_from_api,
@@ -17,6 +18,7 @@ from grayskull.license.discovery import (
     get_short_license_id,
     match_license,
     search_license_api_github,
+    search_license_file,
     search_license_folder,
     search_license_repo,
 )
@@ -191,3 +193,33 @@ def test_predict_license_type(license_pytest_path):
 def test_fallback_cache_licence():
     with patch("requests.get", side_effect=requests.exceptions.RequestException):
         assert get_opensource_license_data()
+
+
+@pytest.mark.parametrize(
+    "file_license, declared_license, expected",
+    [
+        ("GPL-3.0-only", "GPL-3.0+", "GPL-3.0-or-later"),
+        (
+            "GPL-3.0-only",
+            "GNU General Public License v3 or later (GPLv3+)",
+            "GPL-3.0-or-later",
+        ),
+        ("AGPL-3.0-only", "AGPL-3.0+", "AGPL-3.0-or-later"),
+        ("AGPL-3.0-only", "AGPL-3.0-or-later", "AGPL-3.0-or-later"),
+        # "or later" was not declared
+        ("GPL-3.0-only", "GPL-3.0", "GPL-3.0-only"),
+        ("GPL-3.0-only", "GPL-3.0-only", "GPL-3.0-only"),
+        ("GPL-3.0-only", None, "GPL-3.0-only"),
+        # the declared license is another version than the one in the file
+        ("GPL-3.0-only", "GPL-2.0+", "GPL-3.0-only"),
+    ],
+)
+def test_search_license_file_or_later(
+    tmp_path, file_license, declared_license, expected
+):
+    license_text = dict(get_all_licenses())[file_license]
+    (tmp_path / "LICENSE").write_text(license_text, encoding="utf-8")
+    licenses = search_license_file(
+        str(tmp_path), license_name_metadata=declared_license
+    )
+    assert [lic.name for lic in licenses] == [expected]
