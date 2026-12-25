@@ -332,6 +332,10 @@ md-toc:
   conda_forge: md-toc
   import_name: md_toc
 
+memory-allocator:
+  conda_forge: memory-allocator
+  import_name: memory_allocator
+
 message-ix:
   conda_forge: message-ix
   import_name: message_ix
