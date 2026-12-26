@@ -103,3 +103,86 @@ def test_get_cran_metadata_need_compilation(
         "{{ compiler('m2w64_cxx') }}  # [win]",
         "posix  # [win]",
     ]
+
+
+@patch("grayskull.strategy.cran.get_archive_metadata")
+@patch("grayskull.strategy.cran.sha256_checksum")
+@patch("grayskull.strategy.cran.download_cran_pkg")
+@patch("grayskull.strategy.cran.get_cran_index")
+def test_get_cran_metadata_requirements_resolution(
+    mock_get_cran_index,
+    mock_download_cran_pkg,
+    mock_sha256,
+    mock_get_archive_metadata,
+    tmp_path,
+):
+    mock_get_cran_index.return_value = ("seuratobject", "5.0.0", "http://foobar")
+    mock_sha256.return_value = 123456
+    mock_download_cran_pkg.return_value = str(tmp_path / "SeuratObject_5.0.0.tar.gz")
+    mock_get_archive_metadata.return_value = {
+        "orig_lines": ["Package: SeuratObject"],
+        "Depends": "R (>= 4.1.0), sp (>= 1.5.0)",
+        "Imports": (
+            "future, future.apply, generics, grDevices, grid, lifecycle, "
+            "Matrix (>= 1.6.4), methods, progressr, Rcpp (>= 1.0.5), "
+            "rlang (>= 0.4.7), spam, stats, tools, utils"
+        ),
+        "LinkingTo": "Rcpp, RcppEigen",
+        "License": "MIT",
+        "URL": "https://satijalab.org/seurat",
+    }
+    cfg = Configuration(name="r-seuratobject", version="5.0.0")
+    result_metadata, _ = get_cran_metadata(cfg, "https://cran.r-project.org")
+
+    expected_run = [
+        "r-base",
+        "r-future",
+        "r-future.apply",
+        "r-generics",
+        "r-lifecycle",
+        "r-matrix >=1.6.4",
+        "r-progressr",
+        "r-rcpp >=1.0.5",
+        "r-rlang >=0.4.7",
+        "r-sp >=1.5.0",
+        "r-spam",
+    ]
+    expected_host = sorted(expected_run + ["r-rcppeigen"])
+    assert result_metadata["requirements"]["host"] == expected_host
+    assert result_metadata["requirements"]["run"] == expected_run
+
+
+@patch("grayskull.strategy.cran.get_archive_metadata")
+@patch("grayskull.strategy.cran.sha256_checksum")
+@patch("grayskull.strategy.cran.download_cran_pkg")
+@patch("grayskull.strategy.cran.get_cran_index")
+def test_get_cran_metadata_dedup_constraints_and_skip_base(
+    mock_get_cran_index,
+    mock_download_cran_pkg,
+    mock_sha256,
+    mock_get_archive_metadata,
+    tmp_path,
+):
+    mock_get_cran_index.return_value = ("pkg", "1.0.0", "http://foobar")
+    mock_sha256.return_value = 123456
+    mock_download_cran_pkg.return_value = str(tmp_path / "pkg_1.0.0.tar.gz")
+    mock_get_archive_metadata.return_value = {
+        "orig_lines": ["Package: pkg"],
+        "Depends": "R (>= 4.0), base, compiler, datasets, Foo (>= 1.0), graphics",
+        "Imports": "grDevices, grid, methods, parallel, splines, Foo (< 2.0), stats4",
+        "LinkingTo": "tcltk, translations, utils, FOO (>= 1.0), Bar",
+        "License": "MIT",
+        "URL": "https://example.org/pkg",
+    }
+    cfg = Configuration(name="pkg", version="1.0.0")
+    result_metadata, _ = get_cran_metadata(cfg, "https://cran.r-project.org")
+
+    assert result_metadata["requirements"]["host"] == [
+        "r-bar",
+        "r-base",
+        "r-foo >=1.0,<2.0",
+    ]
+    assert result_metadata["requirements"]["run"] == [
+        "r-base",
+        "r-foo >=1.0,<2.0",
+    ]
