@@ -6,7 +6,6 @@ import re
 import sys
 import tarfile
 import zipfile
-from copy import deepcopy
 from os.path import basename
 from tempfile import mkdtemp
 from urllib.request import Request, urlopen
@@ -22,6 +21,26 @@ from grayskull.strategy.abstract_strategy import AbstractStrategy
 from grayskull.utils import sha256_checksum
 
 log = logging.getLogger(__name__)
+
+R_BASE_PACKAGES = frozenset(
+    {
+        "base",
+        "compiler",
+        "datasets",
+        "graphics",
+        "grdevices",
+        "grid",
+        "methods",
+        "parallel",
+        "splines",
+        "stats",
+        "stats4",
+        "tcltk",
+        "tools",
+        "translations",
+        "utils",
+    }
+)
 
 ALL_SECTIONS = (
     "package",
@@ -254,6 +273,41 @@ def get_cran_index(cran_url: str, pkg_name: str, pkg_version: str | None = None)
     )
 
 
+def _parse_cran_deps(field_value: str) -> dict[str, list[str]]:
+    deps: dict[str, list[str]] = {}
+    for entry in field_value.split(","):
+        entry = entry.strip()
+        if not entry:
+            continue
+        parts = entry.split("(", 1)
+        pkg_name = parts[0].strip().lower()
+        if not pkg_name or pkg_name == "r" or pkg_name in R_BASE_PACKAGES:
+            continue
+        constraints = deps.setdefault(pkg_name, [])
+        if len(parts) > 1:
+            constraint = parts[1].replace(")", "").replace(" ", "").strip()
+            if constraint and constraint not in constraints:
+                constraints.append(constraint)
+    return deps
+
+
+def _merge_cran_deps(*field_values: str) -> list[str]:
+    merged: dict[str, list[str]] = {}
+    for field_value in field_values:
+        for pkg_name, constraints in _parse_cran_deps(field_value).items():
+            existing = merged.setdefault(pkg_name, [])
+            for constraint in constraints:
+                if constraint not in existing:
+                    existing.append(constraint)
+    result = ["r-base"]
+    for pkg_name, constraints in merged.items():
+        if constraints:
+            result.append(f"r-{pkg_name} {','.join(constraints)}")
+        else:
+            result.append(f"r-{pkg_name}")
+    return sorted(result)
+
+
 def get_cran_metadata(config: Configuration, cran_url: str):
     """Method responsible for getting CRAN metadata.
     Look for the package in the stored CRAN index.
@@ -273,25 +327,12 @@ def get_cran_metadata(config: Configuration, cran_url: str):
 
     print_msg(r_recipe_end_comment)
 
-    imports = []
-    # Extract 'imports' from metadata.
-    # Imports is equivalent to run and host dependencies.
-    # Add 'r-' suffix to all packages listed in imports.
-    for s in metadata.get("Imports", "").split(","):
-        if not s.strip():
-            continue
-        r = s.split("(")
-        if len(r) == 1:
-            imports.append(f"r-{r[0].strip()}")
-        else:
-            constrain = r[1].strip().replace(")", "").replace(" ", "")
-            imports.append(f"r-{r[0].strip()} {constrain.strip()}")
-
-    # Every CRAN package will always depend on the R base package.
-    # Hence, the 'r-base' package is always present
-    # in the host and run requirements.
-    imports.append("r-base")
-    imports.sort()  # this is not a requirement in conda but good for readability
+    depends = metadata.get("Depends") or ""
+    imports = metadata.get("Imports") or ""
+    linking_to = metadata.get("LinkingTo") or ""
+    # LinkingTo provides compile-time headers, so it belongs in host only.
+    host_reqs = _merge_cran_deps(depends, imports, linking_to)
+    run_reqs = _merge_cran_deps(depends, imports)
 
     dict_metadata = {
         "package": {
@@ -311,8 +352,8 @@ def get_cran_metadata(config: Configuration, cran_url: str):
         },
         "requirements": {
             "build": [],
-            "host": deepcopy(imports),
-            "run": deepcopy(imports),
+            "host": host_reqs,
+            "run": run_reqs,
         },
         "test": {
             "imports": metadata.get("tests"),
