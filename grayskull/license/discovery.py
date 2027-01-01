@@ -24,6 +24,11 @@ from grayskull.license.data import get_all_licenses  # noqa
 
 log = logging.getLogger(__name__)
 
+# Matches declarations such as "GPL-3.0+", "(GPLv3+)" or "v3 or later"
+RE_OR_LATER = re.compile(
+    r"(\+|\bor[ -](any )?later( version)?)\s*\)?\s*$", re.IGNORECASE
+)
+
 # A small mapping of SPDX IDs to other historical license names.
 # This data was pulled from the old OSI API json blob. They no
 # longer supply it.  - MRB
@@ -275,6 +280,7 @@ def search_license_file(
     :param license_name_metadata: Default value for the license type
     :return: ShortLicense with the information regarding the license
     """
+    declared_license = (license_name_metadata or "").strip()
     if license_name_metadata:
         license_name_metadata = get_short_license_id(license_name_metadata)
 
@@ -290,6 +296,7 @@ def search_license_file(
         if len(splited) > 1:
             license_sdist.path = "/".join(splited[1:])
     if all_license_sdist:
+        _keep_or_later(all_license_sdist, declared_license, license_name_metadata)
         return all_license_sdist
 
     if not git_url:
@@ -303,8 +310,32 @@ def search_license_file(
         git_url, version, license_name_metadata, folders_exclude_search
     )
     if repo_license:
+        _keep_or_later(repo_license, declared_license, license_name_metadata)
         return repo_license
     return [ShortLicense(license_name_metadata, None, False)]
+
+
+def _keep_or_later(
+    licenses: list[ShortLicense], declared: str, default: str | None
+) -> None:
+    """Replace "-only" with "-or-later" when the metadata declares "or later".
+
+    The license text is the same for both, so matching the content of a license
+    file cannot tell them apart.
+
+    :param licenses: Licenses found in the license files, updated in place
+    :param declared: License as written in the package metadata
+    :param default: SPDX identifier matched from the package metadata
+    """
+    if not RE_OR_LATER.search(declared):
+        return
+    for lic in licenses:
+        if not lic.name or not lic.name.endswith("-only"):
+            continue
+        base_id = lic.name.removesuffix("-only")
+        or_later = f"{base_id}-or-later"
+        if default == or_later or declared in (f"{base_id}+", or_later):
+            lic.name = or_later
 
 
 @lru_cache(maxsize=13)
