@@ -161,3 +161,9 @@ def test_non_canonical_name_resolution():
     assert solve_list_pkg_name(
         ["SoundFile >=5", "python...fileInspector >1"], PYPI_CONFIG
     ) == ["pysoundfile >=5", "fileinspector >1"]
+
+
+def test_memory_allocator_resolution():
+    assert solve_pkg_name("memory_allocator >=0.2.0", PYPI_CONFIG) == (
+        "memory-allocator >=0.2.0"
+    )
