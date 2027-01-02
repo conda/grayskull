@@ -373,6 +373,11 @@ def test_poetry_entrypoints():
     "purl, purl_translated",
     [
         ("virtual:compiler/c", "{{ compiler('c') }}"),
+        ("pkg:generic/brial", "libbrial"),
+        ("pkg:generic/highs", "highs"),
+        ("pkg:generic/latexmk", "latexmk"),
+        ("pkg:generic/libatomic_ops", "libatomic_ops"),
+        ("pkg:generic/r-lattice", "r-lattice"),
         ("pkg:alice/bob", "pkg:alice/bob"),
     ],
 )
